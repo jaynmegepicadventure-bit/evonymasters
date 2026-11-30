@@ -173,8 +173,35 @@ for(const type of siege){
 test('small siege fixed T9 stays 50K, with T11 as residual',()=>{
  const x=calculateFormation('smallSiege',5749450,[...base,14]);
  assert.equal(byTier(x)[9],50000);
- assert.equal(byTier(x)[11],5449450);
+ assert.equal(byTier(x)[11],5446450);
  assert.equal(x.total,5749450);
+});
+test('siege presets assign troops to all available tiers across unlocked tiers and march sizes',()=>{
+ for(const type of siege){
+  for(const highest of [9,10,11,12,13,14,15,16]){
+   const tiers=Array.from({length:Math.max(0,highest-2)},(_,i)=>i+3);
+   for(const size of [500000,1500000,3500000,6000000,7500000]){
+    const x=calculateFormation(type,size,tiers);
+    const counts=byTier(x);
+    for(let tier=1;tier<=highest;tier++){
+     assert.ok(counts[tier]>=1000,`${type} T${highest} ${size}: empty T${tier}`);
+    }
+    assert.equal(x.total,size,`${type} T${highest} ${size}`);
+    assert.equal(displayFormationLayers(x).displayed+displayFormationLayers(x).otherSupport,size);
+    assert.equal(x.unallocated,0);
+   }
+  }
+ }
+});
+test('siege redistributes main troops below T14 rather than leaving zero upper tiers',()=>{
+ for(const type of ['bigSiege','soloSiege']){
+  const x=calculateFormation(type,3500000,base);
+  const counts=byTier(x);
+  assert.ok(counts[13]>1000&&counts[12]>1000&&counts[11]>1000,type);
+  assert.equal(x.total,3500000);
+ }
+ const small=byTier(calculateFormation('smallSiege',3500000,base));
+ assert.ok(small[11]>1000&&small[13]>=1000&&small[12]>=50000);
 });
 test('all siege variants preserve their T16 support layers',()=>{
  for(const type of siege){
