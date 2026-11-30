@@ -148,21 +148,13 @@ export function calculateFormation(type,marchInput,selectedTiers,options={}){
   counts.set(tier,Math.max(base,amount));
   primaryFixed.add(tier);
  }
- // Audit the entire T16 formation, not only T12. The percentage split
- // covers only the leading tiers (e.g. Ground T16–T14, BIG Siege T16–T14),
- // while Small Siege allocates its main balance to T11. Every other
- // available own-type tier needs a default support layer before the split.
- // Keep existing fixed layers untouched and deduct each new layer from
- // the distributable balance so the march still reconciles exactly.
- if(highest===16){
-  const weightedTiers=cfg.residualTier
-   ?new Set([cfg.residualTier])
-   :new Set(cfg.high.map((_,i)=>highest-i));
-  for(let tier=10;tier<=highest;tier++){
-   if(!tiers.includes(tier)||counts.has(tier)||weightedTiers.has(tier))continue;
-   counts.set(tier,ownDefault);
-   result.extraFixed+=ownDefault;
-  }
+ // Reserve at least one own-type layer for every available upper tier,
+ // regardless of which tiers receive the weighted main formation.
+ // Earlier logic did this only at T16 and left zeros at T10-T15.
+ for(let tier=10;tier<=highest;tier++){
+  if(!tiers.includes(tier)||counts.has(tier))continue;
+  counts.set(tier,ownDefault);
+  result.extraFixed+=ownDefault;
  }
  // The Cavalry worksheet has an explicit 700,000 T15-era layer reserve.
  // Reconcile the small difference from generalized cross-type layer defaults.
@@ -183,20 +175,19 @@ export function calculateFormation(type,marchInput,selectedTiers,options={}){
  result.remaining=remaining;
  const mainPool=tiers.filter(t=>t>=10&&!primaryFixed.has(t));
  if(cfg.residualTier){
-  const target=mainPool.includes(cfg.residualTier)?cfg.residualTier:(mainPool[0]||null);
+  const target=mainPool.includes(cfg.residualTier)?cfg.residualTier:(mainPool[0]||highest);
   if(target){counts.set(target,(counts.get(target)||0)+remaining);}
   else if(remaining){result.unallocated=remaining;}
  }else{
   const weights=highest>=15?cfg.high:cfg.low;
-  // The workbook's lower-tier percentages are tied to T14, T13, T12,
-  // not arbitrarily reassigned when T14 is unavailable.
-  // For T15 and T16, advance the upper formation with the highest owned tier.
-  const anchor=highest>=15?highest:14;
+  // Apply lower-tier weights to the highest available siege tiers.
+  // Anchoring T13-and-below marches to T14 leaves their main tiers empty.
+  const anchor=highest;
   const weighted=weights.map((weight,i)=>({tier:anchor-i,weight}))
     .filter(item=>mainPool.includes(item.tier));
   const chosen=weighted.map(item=>item.tier);
   if(chosen.length)allocateWeighted(remaining,chosen,weighted.map(item=>item.weight),counts);
-  else if(remaining)result.unallocated=remaining;
+  else if(remaining)counts.set(highest,(counts.get(highest)||0)+remaining);
  }
  result.support=reserve;
  result.rows=[...counts.entries()].sort((a,b)=>b[0]-a[0]).map(([tier,count])=>({tier,count}));
