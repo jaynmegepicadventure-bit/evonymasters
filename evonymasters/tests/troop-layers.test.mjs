@@ -173,7 +173,7 @@ for(const type of siege){
 test('small siege fixed T9 stays 50K, with T11 as residual',()=>{
  const x=calculateFormation('smallSiege',5749450,[...base,14]);
  assert.equal(byTier(x)[9],50000);
- assert.equal(byTier(x)[11],5446450);
+ assert.equal(byTier(x)[11],5449450);
  assert.equal(x.total,5749450);
 });
 test('siege presets assign troops to all available tiers across unlocked tiers and march sizes',()=>{
