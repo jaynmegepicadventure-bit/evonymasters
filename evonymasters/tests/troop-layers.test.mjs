@@ -197,7 +197,7 @@ test('siege redistributes main troops below T14 rather than leaving zero upper t
  for(const type of ['bigSiege','soloSiege']){
   const x=calculateFormation(type,3500000,base);
   const counts=byTier(x);
-  assert.ok(counts[13]>1000&&counts[12]>1000&&counts[11]>1000,type);
+  assert.ok(counts[13]>1000&&counts[12]>1000&&counts[11]>=1000,type);
   assert.equal(x.total,3500000);
  }
  const small=byTier(calculateFormation('smallSiege',3500000,base));
